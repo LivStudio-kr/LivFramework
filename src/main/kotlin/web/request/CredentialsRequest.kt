@@ -1,4 +1,4 @@
-package io.livframework.web.request
+package kr.livstudio.framework.web.request
 
 import com.fasterxml.jackson.annotation.JsonProperty
 

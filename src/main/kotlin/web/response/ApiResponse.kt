@@ -1,13 +1,13 @@
-package io.livframework.web.response
+package kr.livstudio.framework.web.response
 
-import io.livframework.exception.LivException
+import kr.livstudio.framework.exception.LivException
 
 data class ApiResponse<out T>(
     val success: Boolean,
     val data: T?,
     val exception: ExceptionInfo?,
 ) {
-    data class ExceptionInfo(val code: Int, val message: String)
+    data class ExceptionInfo(val code: Int, val message: String? = null)
 
     init {
         require(if (success) exception == null else data == null && exception != null) {

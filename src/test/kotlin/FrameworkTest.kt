@@ -1,13 +1,13 @@
-package io.livframework
+package kr.livstudio.framework
 
-import io.livframework.domain.Email
-import io.livframework.domain.Password
-import io.livframework.exception.builtin.ConflictException
-import io.livframework.exception.builtin.InvalidEmailException
-import io.livframework.exception.builtin.InvalidPasswordException
-import io.livframework.web.advice.ApiExceptionHandler
-import io.livframework.web.request.CredentialsRequest
-import io.livframework.web.response.ApiResponse
+import kr.livstudio.framework.domain.Email
+import kr.livstudio.framework.domain.Password
+import kr.livstudio.framework.exception.builtin.ConflictException
+import kr.livstudio.framework.exception.builtin.InvalidEmailException
+import kr.livstudio.framework.exception.builtin.InvalidPasswordException
+import kr.livstudio.framework.web.advice.ApiExceptionHandler
+import kr.livstudio.framework.web.request.CredentialsRequest
+import kr.livstudio.framework.web.response.ApiResponse
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -88,7 +88,9 @@ class FrameworkTest {
         val json = mapper.valueToTree<tools.jackson.databind.JsonNode>(response.body)
         assertTrue(json.at("/exception/code").isInt)
         assertEquals(409, json.at("/exception/code").asInt())
-        assertEquals("Resource conflict", json.at("/exception/message").asString())
+        assertTrue(json.at("/exception/message").isNull)
+        val custom = ApiResponse.failure(ConflictException("Already registered"))
+        assertEquals("Already registered", custom.exception?.message)
         assertFalse(json.has("error"))
         assertEquals(400, ApiExceptionHandler().invalidRequest().body?.exception?.code)
         assertEquals(400, ApiResponse.failure(InvalidEmailException()).exception?.code)

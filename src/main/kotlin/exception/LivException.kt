@@ -1,8 +1,8 @@
-package io.livframework.exception
+package kr.livstudio.framework.exception
 
 import org.springframework.http.HttpStatus
 
 abstract class LivException(
     val status: HttpStatus,
-    override val message: String,
+    message: String? = null,
 ) : RuntimeException(message)

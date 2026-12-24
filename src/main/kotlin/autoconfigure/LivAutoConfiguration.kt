@@ -1,6 +1,6 @@
-package io.livframework.autoconfigure
+package kr.livstudio.framework.autoconfigure
 
-import io.livframework.web.advice.ApiExceptionHandler
+import kr.livstudio.framework.web.advice.ApiExceptionHandler
 
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean

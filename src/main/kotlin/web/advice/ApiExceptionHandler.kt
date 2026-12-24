@@ -1,8 +1,8 @@
-package io.livframework.web.advice
+package kr.livstudio.framework.web.advice
 
-import io.livframework.exception.LivException
-import io.livframework.exception.builtin.InvalidRequestException
-import io.livframework.web.response.ApiResponse
+import kr.livstudio.framework.exception.LivException
+import kr.livstudio.framework.exception.builtin.InvalidRequestException
+import kr.livstudio.framework.web.response.ApiResponse
 
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order

@@ -1,6 +1,6 @@
-package io.livframework.domain
+package kr.livstudio.framework.domain
 
-import io.livframework.exception.builtin.InvalidPasswordException
+import kr.livstudio.framework.exception.builtin.InvalidPasswordException
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonIgnore

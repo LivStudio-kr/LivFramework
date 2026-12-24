@@ -1,6 +1,6 @@
-package io.livframework.domain
+package kr.livstudio.framework.domain
 
-import io.livframework.exception.builtin.InvalidEmailException
+import kr.livstudio.framework.exception.builtin.InvalidEmailException
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonValue
