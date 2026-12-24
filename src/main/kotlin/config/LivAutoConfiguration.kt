@@ -1,4 +1,4 @@
-package kr.livstudio.framework.autoconfigure
+package kr.livstudio.framework.config
 
 import kr.livstudio.framework.web.advice.ApiExceptionHandler
 
