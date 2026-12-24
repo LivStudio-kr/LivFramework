@@ -1,4 +1,4 @@
-package io.livframework
+package io.livframework.error
 
 import org.springframework.http.HttpStatus
 

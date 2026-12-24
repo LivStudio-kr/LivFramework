@@ -1,4 +1,7 @@
-package io.livframework
+package io.livframework.domain
+
+import io.livframework.error.ApiException
+import io.livframework.error.CommonError
 
 import com.fasterxml.jackson.annotation.JsonValue
 

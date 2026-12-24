@@ -1,4 +1,6 @@
-package io.livframework
+package io.livframework.web.response
+
+import io.livframework.error.ErrorCode
 
 data class ApiResponse<out T>(
     val success: Boolean,
