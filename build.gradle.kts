@@ -4,8 +4,8 @@ plugins {
     kotlin("jvm") version "2.5.0"
 }
 
-group = "kr.livstudio.framework"
-version = "1.0.0"
+group = "kr.livstudio"
+version = "1.0.1"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))

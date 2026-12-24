@@ -38,6 +38,6 @@ jobs:
           jar="liv-framework-$version.jar"
           curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
             --user "$GITHUB_ACTOR:$GITHUB_TOKEN" \
-            "https://maven.pkg.github.com/livstudio-kr/LivFramework/kr/livstudio/framework/liv-framework/$version/$jar" \
+            "https://maven.pkg.github.com/livstudio-kr/LivFramework/kr/livstudio/liv-framework/$version/$jar" \
             --output "$RUNNER_TEMP/$jar"
           cmp "build/libs/$jar" "$RUNNER_TEMP/$jar"
