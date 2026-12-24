@@ -16,13 +16,13 @@ class Password @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input:
                 throw InvalidRequestException("PASSWORD_TOO_SHORT")
             input.length > 64 ->
                 throw InvalidRequestException("PASSWORD_TOO_LONG")
-            !Regex("[A-Z]").containsMatchIn(input) ->
+            !UPPERCASE.containsMatchIn(input) ->
                 throw InvalidRequestException("PASSWORD_MISSING_UPPERCASE")
-            !Regex("[a-z]").containsMatchIn(input) ->
+            !LOWERCASE.containsMatchIn(input) ->
                 throw InvalidRequestException("PASSWORD_MISSING_LOWERCASE")
-            !Regex("[0-9]").containsMatchIn(input) ->
+            !DIGIT.containsMatchIn(input) ->
                 throw InvalidRequestException("PASSWORD_MISSING_NUMBER")
-            !Regex("[a-zA-Z0-9@!]+").matches(input) ->
+            !ALLOWED.matches(input) ->
                 throw InvalidRequestException("PASSWORD_INVALID")
         }
         value = input
@@ -34,4 +34,11 @@ class Password @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input:
     override fun equals(other: Any?) = other is Password && value == other.value
 
     override fun hashCode() = value.hashCode()
+
+    private companion object {
+        val UPPERCASE = Regex("[A-Z]")
+        val LOWERCASE = Regex("[a-z]")
+        val DIGIT = Regex("[0-9]")
+        val ALLOWED = Regex("[a-zA-Z0-9@!]+")
+    }
 }
