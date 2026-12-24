@@ -3,11 +3,12 @@ package io.livframework.domain
 import io.livframework.error.ApiException
 import io.livframework.error.CommonError
 
+import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonValue
 import java.text.Normalizer
 
-class Password(input: String?) {
+class Password @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input: String?) {
     @get:JsonIgnore
     val value: String
 
