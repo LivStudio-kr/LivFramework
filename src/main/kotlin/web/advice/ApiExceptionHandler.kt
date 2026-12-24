@@ -18,13 +18,14 @@ import java.time.Instant
 class ApiExceptionHandler {
     @ExceptionHandler(LivException::class)
     fun handle(exception: LivException): ResponseEntity<ApiResponse<Nothing?>> {
-        val response = ApiResponse(
-            code = exception.status.value(),
-            message = exception.message ?: exception.status.reasonPhrase,
-            timestamp = Instant.now(),
-            content = null,
+        return ResponseEntity.status(exception.status).body(
+            ApiResponse(
+                code = exception.status.value(),
+                message = exception.message ?: exception.status.reasonPhrase,
+                timestamp = Instant.now(),
+                content = null,
+            )
         )
-        return ResponseEntity.status(exception.status).body(response)
     }
 
     @ExceptionHandler(HttpMessageNotReadableException::class, MethodArgumentNotValidException::class)

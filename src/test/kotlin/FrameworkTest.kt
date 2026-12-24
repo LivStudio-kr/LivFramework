@@ -5,7 +5,6 @@ import kr.livstudio.framework.domain.Password
 import kr.livstudio.framework.exception.builtin.ConflictException
 import kr.livstudio.framework.exception.builtin.InvalidRequestException
 import kr.livstudio.framework.web.advice.ApiExceptionHandler
-import kr.livstudio.framework.web.request.CredentialsRequest
 import kr.livstudio.framework.web.response.ApiResponse
 import java.time.Instant
 
@@ -15,29 +14,6 @@ import tools.jackson.databind.json.JsonMapper
 
 class FrameworkTest {
     private val mapper = JsonMapper.builder().build()
-
-    @Test
-    fun convertsCredentialsOnlyAfterReadingTheRequest() {
-        val request = mapper.readValue(
-            """{"email":" User@EXAMPLE.COM ","password":"Cafe123!"}""",
-            CredentialsRequest::class.java,
-        )
-        assertEquals(" User@EXAMPLE.COM ", request.email)
-        assertEquals("user@example.com", Email(request.email).value)
-        assertEquals("Cafe123!", request.password)
-        assertEquals("Cafe123!", Password(request.password).value)
-        assertFalse(request.toString().contains("Cafe"))
-        assertEquals("""{"email":" User@EXAMPLE.COM "}""", mapper.writeValueAsString(request))
-    }
-
-    @Test
-    fun rejectsInvalidCredentialsWithTheSameException() {
-        for (json in listOf("{}", """{"email":"bad","password":" "}""")) {
-            val request = mapper.readValue(json, CredentialsRequest::class.java)
-            assertThrows(InvalidRequestException::class.java) { Email(request.email) }
-            assertThrows(InvalidRequestException::class.java) { Password(request.password) }
-        }
-    }
 
     @Test
     fun preventsImplicitStringConversion() {

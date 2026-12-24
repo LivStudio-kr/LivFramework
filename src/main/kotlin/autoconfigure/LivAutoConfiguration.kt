@@ -12,5 +12,5 @@ import org.springframework.context.annotation.Bean
 class LivAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
-    fun livApiExceptionHandler() = ApiExceptionHandler()
+    fun livExceptionHandler() = ApiExceptionHandler()
 }
