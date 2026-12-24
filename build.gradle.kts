@@ -1,13 +1,15 @@
 plugins {
     `java-library`
+    `maven-publish`
     kotlin("jvm") version "2.5.0"
 }
 
 group = "kr.livstudio.framework"
-version = "0.1.0"
+version = "1.0.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    withSourcesJar()
 }
 
 repositories {
@@ -28,4 +30,19 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+        }
+    }
+    repositories {
+        maven {
+            name = "GitHubPackages"
+            url = uri("https://maven.pkg.github.com/livstudio-kr/LivFramework")
+            credentials(PasswordCredentials::class)
+        }
+    }
 }

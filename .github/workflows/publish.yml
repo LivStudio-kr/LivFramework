@@ -1,0 +1,43 @@
+name: Publish LivFramework
+
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check release version
+        run: |
+          version=$(./gradlew -q properties --property version | sed -n 's/^version: //p')
+          test "$GITHUB_REF_NAME" = "$version"
+      - name: Build and test
+        run: ./gradlew clean build
+      - name: Publish to GitHub Packages
+        env:
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew publish
+      - name: Verify published JAR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="$GITHUB_REF_NAME"
+          jar="liv-framework-$version.jar"
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors \
+            --user "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+            "https://maven.pkg.github.com/livstudio-kr/LivFramework/kr/livstudio/framework/liv-framework/$version/$jar" \
+            --output "$RUNNER_TEMP/$jar"
+          cmp "build/libs/$jar" "$RUNNER_TEMP/$jar"
