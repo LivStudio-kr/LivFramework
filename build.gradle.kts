@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "kr.livstudio"
-version = "1.0.1"
+version = "1.0.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
