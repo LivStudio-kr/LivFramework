@@ -2,8 +2,9 @@ package io.livframework
 
 import io.livframework.domain.Email
 import io.livframework.domain.Password
-import io.livframework.error.ApiException
-import io.livframework.error.CommonError
+import io.livframework.exception.builtin.ConflictException
+import io.livframework.exception.builtin.InvalidEmailException
+import io.livframework.exception.builtin.InvalidPasswordException
 import io.livframework.web.advice.ApiExceptionHandler
 import io.livframework.web.request.CredentialsRequest
 import io.livframework.web.response.ApiResponse
@@ -33,10 +34,8 @@ class FrameworkTest {
     fun reportsFieldErrorsDuringExplicitConversion() {
         for (json in listOf("{}", """{"email":"bad","password":" "}""")) {
             val request = mapper.readValue(json, CredentialsRequest::class.java)
-            val emailError = assertThrows(ApiException::class.java) { Email(request.email) }
-            val passwordError = assertThrows(ApiException::class.java) { Password(request.password) }
-            assertEquals(CommonError.INVALID_EMAIL, emailError.error)
-            assertEquals(CommonError.INVALID_PASSWORD, passwordError.error)
+            assertThrows(InvalidEmailException::class.java) { Email(request.email) }
+            assertThrows(InvalidPasswordException::class.java) { Password(request.password) }
         }
     }
 
@@ -66,8 +65,7 @@ class FrameworkTest {
             null, "", "abc", "@site", "a@", "a@@site.io", "a@-site.io",
             "a+b@site.io", "a_b@site.io", "a b@site.io", "K@site.io", "a".repeat(125) + "@b",
         )) {
-            val exception = assertThrows(ApiException::class.java) { Email(input) }
-            assertEquals(CommonError.INVALID_EMAIL, exception.error)
+            assertThrows(InvalidEmailException::class.java) { Email(input) }
         }
     }
 
@@ -77,16 +75,24 @@ class FrameworkTest {
         assertEquals(" Café ", password.value)
         assertEquals("[REDACTED]", password.toString())
         assertEquals("\"[REDACTED]\"", mapper.writeValueAsString(password))
-        assertThrows(ApiException::class.java) { Password("  ") }
-        assertThrows(ApiException::class.java) { Password(null) }
+        assertThrows(InvalidPasswordException::class.java) { Password("  ") }
+        assertThrows(InvalidPasswordException::class.java) { Password(null) }
     }
 
     @Test
-    fun mapsApiErrorsToHttpResponses() {
-        val response = ApiExceptionHandler().handle(ApiException(CommonError.CONFLICT))
+    fun mapsLivExceptionsToHttpResponses() {
+        val response = ApiExceptionHandler().handle(ConflictException())
         assertEquals(409, response.statusCode.value())
-        assertEquals(ApiResponse.failure(CommonError.CONFLICT), response.body)
-        assertEquals("CONFLICT", response.body?.error?.code)
+        assertEquals(ApiResponse.failure(ConflictException()), response.body)
+        assertEquals(409, response.body?.exception?.code)
+        val json = mapper.valueToTree<tools.jackson.databind.JsonNode>(response.body)
+        assertTrue(json.at("/exception/code").isInt)
+        assertEquals(409, json.at("/exception/code").asInt())
+        assertEquals("Resource conflict", json.at("/exception/message").asString())
+        assertFalse(json.has("error"))
+        assertEquals(400, ApiExceptionHandler().invalidRequest().body?.exception?.code)
+        assertEquals(400, ApiResponse.failure(InvalidEmailException()).exception?.code)
+        assertEquals(400, ApiResponse.failure(InvalidPasswordException()).exception?.code)
         assertTrue(ApiResponse.success("ok").success)
     }
 }

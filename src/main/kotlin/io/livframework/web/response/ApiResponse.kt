@@ -1,16 +1,16 @@
 package io.livframework.web.response
 
-import io.livframework.error.ErrorCode
+import io.livframework.exception.LivException
 
 data class ApiResponse<out T>(
     val success: Boolean,
     val data: T?,
-    val error: Error?,
+    val exception: ExceptionInfo?,
 ) {
-    data class Error(val code: String, val message: String)
+    data class ExceptionInfo(val code: Int, val message: String)
 
     init {
-        require(if (success) error == null else data == null && error != null) {
+        require(if (success) exception == null else data == null && exception != null) {
             "Inconsistent response"
         }
     }
@@ -18,7 +18,7 @@ data class ApiResponse<out T>(
     companion object {
         fun <T> success(data: T) = ApiResponse(true, data, null)
 
-        fun failure(error: ErrorCode): ApiResponse<Nothing> =
-            ApiResponse(false, null, Error(error.code, error.message))
+        fun failure(exception: LivException): ApiResponse<Nothing> =
+            ApiResponse(false, null, ExceptionInfo(exception.status.value(), exception.message))
     }
 }

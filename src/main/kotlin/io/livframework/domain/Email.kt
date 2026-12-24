@@ -1,7 +1,6 @@
 package io.livframework.domain
 
-import io.livframework.error.ApiException
-import io.livframework.error.CommonError
+import io.livframework.exception.builtin.InvalidEmailException
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonValue
@@ -13,7 +12,7 @@ class Email @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input: St
     init {
         val address = input?.trim { Character.isWhitespace(it) }.orEmpty()
         if (address.length > 126 || !ADDRESS.matches(address)) {
-            throw ApiException(CommonError.INVALID_EMAIL)
+            throw InvalidEmailException()
         }
         value = address.lowercase()
     }

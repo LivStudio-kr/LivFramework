@@ -1,7 +1,6 @@
 package io.livframework.domain
 
-import io.livframework.error.ApiException
-import io.livframework.error.CommonError
+import io.livframework.exception.builtin.InvalidPasswordException
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -14,7 +13,7 @@ class Password @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input:
 
     init {
         if (input == null || input.all { Character.isWhitespace(it) }) {
-            throw ApiException(CommonError.INVALID_PASSWORD)
+            throw InvalidPasswordException()
         }
         value = Normalizer.normalize(input, Normalizer.Form.NFC)
     }
