@@ -1,6 +1,6 @@
 package kr.livstudio.framework.domain
 
-import kr.livstudio.framework.exception.builtin.InvalidEmailException
+import kr.livstudio.framework.exception.builtin.InvalidRequestException
 
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonValue
@@ -12,7 +12,7 @@ class Email @JsonCreator(mode = JsonCreator.Mode.DISABLED) constructor(input: St
     init {
         val address = input?.trim { Character.isWhitespace(it) }.orEmpty()
         if (address.length > 126 || !ADDRESS.matches(address)) {
-            throw InvalidEmailException()
+            throw InvalidRequestException()
         }
         value = address.lowercase()
     }

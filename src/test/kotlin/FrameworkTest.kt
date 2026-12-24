@@ -3,11 +3,11 @@ package kr.livstudio.framework
 import kr.livstudio.framework.domain.Email
 import kr.livstudio.framework.domain.Password
 import kr.livstudio.framework.exception.builtin.ConflictException
-import kr.livstudio.framework.exception.builtin.InvalidEmailException
-import kr.livstudio.framework.exception.builtin.InvalidPasswordException
+import kr.livstudio.framework.exception.builtin.InvalidRequestException
 import kr.livstudio.framework.web.advice.ApiExceptionHandler
 import kr.livstudio.framework.web.request.CredentialsRequest
 import kr.livstudio.framework.web.response.ApiResponse
+import java.time.Instant
 
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -19,23 +19,23 @@ class FrameworkTest {
     @Test
     fun convertsCredentialsOnlyAfterReadingTheRequest() {
         val request = mapper.readValue(
-            """{"email":" User@EXAMPLE.COM ","password":" Cafe\u0301 "}""",
+            """{"email":" User@EXAMPLE.COM ","password":"Cafe123!"}""",
             CredentialsRequest::class.java,
         )
         assertEquals(" User@EXAMPLE.COM ", request.email)
         assertEquals("user@example.com", Email(request.email).value)
-        assertEquals(" Cafe\u0301 ", request.password)
-        assertEquals(" Café ", Password(request.password).value)
+        assertEquals("Cafe123!", request.password)
+        assertEquals("Cafe123!", Password(request.password).value)
         assertFalse(request.toString().contains("Cafe"))
         assertEquals("""{"email":" User@EXAMPLE.COM "}""", mapper.writeValueAsString(request))
     }
 
     @Test
-    fun reportsFieldErrorsDuringExplicitConversion() {
+    fun rejectsInvalidCredentialsWithTheSameException() {
         for (json in listOf("{}", """{"email":"bad","password":" "}""")) {
             val request = mapper.readValue(json, CredentialsRequest::class.java)
-            assertThrows(InvalidEmailException::class.java) { Email(request.email) }
-            assertThrows(InvalidPasswordException::class.java) { Password(request.password) }
+            assertThrows(InvalidRequestException::class.java) { Email(request.email) }
+            assertThrows(InvalidRequestException::class.java) { Password(request.password) }
         }
     }
 
@@ -65,36 +65,74 @@ class FrameworkTest {
             null, "", "abc", "@site", "a@", "a@@site.io", "a@-site.io",
             "a+b@site.io", "a_b@site.io", "a b@site.io", "K@site.io", "a".repeat(125) + "@b",
         )) {
-            assertThrows(InvalidEmailException::class.java) { Email(input) }
+            assertThrows(InvalidRequestException::class.java) { Email(input) }
         }
     }
 
     @Test
-    fun preservesPasswordWhitespaceAndMasksOutput() {
-        val password = Password(" Cafe\u0301 ")
-        assertEquals(" Café ", password.value)
-        assertEquals("[REDACTED]", password.toString())
-        assertEquals("\"[REDACTED]\"", mapper.writeValueAsString(password))
-        assertThrows(InvalidPasswordException::class.java) { Password("  ") }
-        assertThrows(InvalidPasswordException::class.java) { Password(null) }
+    fun acceptsPasswordsWithOrWithoutSpecialCharactersAndMasksOutput() {
+        assertEquals("Abcdef12", Password("Abcdef12").value)
+        val maxLength = "Ab1" + "a".repeat(61)
+        assertEquals(maxLength, Password(maxLength).value)
+        val password = Password("Ab1@!@!!")
+        assertEquals("Ab1@!@!!", password.value)
+        assertEquals("[PROTECTED]", password.toString())
+        assertEquals("\"[PROTECTED]\"", mapper.writeValueAsString(password))
+    }
+
+    @Test
+    fun returnsSpecificBadRequestMessagesForPasswordViolations() {
+        val handler = ApiExceptionHandler()
+        val cases = mapOf(
+            null to "PASSWORD_TOO_SHORT",
+            "" to "PASSWORD_TOO_SHORT",
+            "Abcdef1" to "PASSWORD_TOO_SHORT",
+            ("Ab1" + "a".repeat(62)) to "PASSWORD_TOO_LONG",
+            "abcdef12" to "PASSWORD_MISSING_UPPERCASE",
+            "ABCDEF12" to "PASSWORD_MISSING_LOWERCASE",
+            "Abcdef@!" to "PASSWORD_MISSING_NUMBER",
+            "Abcdef1#" to "PASSWORD_INVALID",
+        )
+        for ((input, message) in cases) {
+            val exception = assertThrows(InvalidRequestException::class.java) { Password(input) }
+            val response = handler.handle(exception)
+            assertEquals(400, response.statusCode.value())
+            assertEquals(message, response.body?.message)
+        }
+        for (input in listOf("Abcdef1 ", "Abcdef1가", "Abcdef1\n", "Abcdef1_")) {
+            val exception = assertThrows(InvalidRequestException::class.java) { Password(input) }
+            assertEquals("PASSWORD_INVALID", exception.message)
+        }
+    }
+
+    @Test
+    fun serializesSuccessWithTimestamp() {
+        val response = ApiResponse(
+            code = 200,
+            message = "OK",
+            timestamp = Instant.parse("2026-01-01T00:00:00Z"),
+            content = "ok",
+        )
+        val json = mapper.valueToTree<tools.jackson.databind.JsonNode>(response)
+        assertEquals(setOf("code", "message", "timestamp", "content"), json.propertyNames().toSet())
+        assertEquals(200, json.get("code").asInt())
+        assertEquals("OK", json.get("message").asString())
+        assertEquals(response.timestamp, Instant.parse(json.get("timestamp").asString()))
+        assertEquals("ok", json.get("content").asString())
     }
 
     @Test
     fun mapsLivExceptionsToHttpResponses() {
-        val response = ApiExceptionHandler().handle(ConflictException())
+        val handler = ApiExceptionHandler()
+        val response = handler.handle(ConflictException())
         assertEquals(409, response.statusCode.value())
-        assertEquals(ApiResponse.failure(ConflictException()), response.body)
-        assertEquals(409, response.body?.exception?.code)
         val json = mapper.valueToTree<tools.jackson.databind.JsonNode>(response.body)
-        assertTrue(json.at("/exception/code").isInt)
-        assertEquals(409, json.at("/exception/code").asInt())
-        assertTrue(json.at("/exception/message").isNull)
-        val custom = ApiResponse.failure(ConflictException("Already registered"))
-        assertEquals("Already registered", custom.exception?.message)
-        assertFalse(json.has("error"))
-        assertEquals(400, ApiExceptionHandler().invalidRequest().body?.exception?.code)
-        assertEquals(400, ApiResponse.failure(InvalidEmailException()).exception?.code)
-        assertEquals(400, ApiResponse.failure(InvalidPasswordException()).exception?.code)
-        assertTrue(ApiResponse.success("ok").success)
+        assertEquals(setOf("code", "message", "timestamp", "content"), json.propertyNames().toSet())
+        assertEquals(409, json.get("code").asInt())
+        assertEquals("Conflict", json.get("message").asString())
+        assertTrue(json.get("content").isNull)
+        val custom = handler.handle(ConflictException("Already registered"))
+        assertEquals("Already registered", custom.body?.message)
+        assertEquals(400, handler.invalidRequest().body?.code)
     }
 }

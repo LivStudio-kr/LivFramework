@@ -11,13 +11,21 @@ import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import java.time.Instant
 
 @Order(Ordered.LOWEST_PRECEDENCE)
 @RestControllerAdvice
 class ApiExceptionHandler {
     @ExceptionHandler(LivException::class)
-    fun handle(exception: LivException): ResponseEntity<ApiResponse<Nothing>> =
-        ResponseEntity.status(exception.status).body(ApiResponse.failure(exception))
+    fun handle(exception: LivException): ResponseEntity<ApiResponse<Nothing?>> {
+        val response = ApiResponse(
+            code = exception.status.value(),
+            message = exception.message ?: exception.status.reasonPhrase,
+            timestamp = Instant.now(),
+            content = null,
+        )
+        return ResponseEntity.status(exception.status).body(response)
+    }
 
     @ExceptionHandler(HttpMessageNotReadableException::class, MethodArgumentNotValidException::class)
     fun invalidRequest() = handle(InvalidRequestException())
