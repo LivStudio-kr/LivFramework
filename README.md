@@ -1,6 +1,6 @@
 # Install LivFramework
 
-Use Java 21 or later. Add your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry) with `read:packages` access to `~/.gradle/gradle.properties`:
+Use Java 25 or later. Add your GitHub username and a [personal access token (classic)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-gradle-registry) with `read:packages` access to `~/.gradle/gradle.properties`:
 
 ```properties
 gpr.user=YOUR_GITHUB_USERNAME
